@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="人生設計">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>人生設計ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 手帳のように静かで、ポイントカードだけ少し楽しい
+   IDEA: 和綴じの手帳 ＋ 店のスタンプカード
+   PICTURE: 目標ツリーそのもの／朱のスタンプが並ぶポイントカード
+   COLOUR and TYPE: 白い紙、墨、朱(プラス)、藍(マイナス)／明朝の見出し＋角ゴシック
+   LAYOUT: 上にタブ、1カラム、最大760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#15171a);--paper:light-dark(#ffffff,#1e2125);--ink:light-dark(#1d1f22,#eceae5);
+--mute:light-dark(#6b6f75,#9a9ea4);--line:light-dark(#e6e2da,#30343a);--shu:light-dark(#d4402a,#f0644d);
+--ai:light-dark(#2f5d8a,#7fa8d4);--soft:light-dark(#f4f1ea,#262a2f);--shusoft:light-dark(#fbe9e5,#3a2420);--aisoft:light-dark(#e6eef6,#1f2c39)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 80px}
+h1{font:700 30px/1.15 "Shippori Mincho",serif;margin:4px 0 2px;text-wrap:balance}
+h2{font:700 21px/1.3 "Shippori Mincho",serif;margin:28px 0 10px}
+.sub{color:var(--mute);font-size:13px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+#status{font-size:13px;color:var(--mute)}
+.hd{display:flex;align-items:center;gap:10px}.hd .btn{min-height:40px;font-size:14px}
+.bkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bkrow .btn{flex:1 1 140px}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+#bkt{font:13px/1.4 ui-monospace,monospace;min-height:120px}
+.tabs{display:flex;gap:6px;margin:18px 0 16px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:12px 6px;font:700 16px "Zen Kaku Gothic New",sans-serif;color:var(--mute);cursor:pointer;min-height:48px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--shu)}
+button{font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer}
+.btn.pri{background:var(--shu);border-color:var(--shu);color:#fff}
+.btn.ghost{border-color:transparent;background:none}
+.btn.danger{color:var(--shu)}
+:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+input,textarea{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+/* tree */
+.goal{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 0}
+.goal>.row{padding:10px 8px 10px 4px}
+.kids{border-left:2px solid var(--line);margin-left:22px}
+.tog,.chk,.ic{flex:none;width:40px;height:40px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:8px;display:grid;place-items:center;font-size:15px}
+.tog.no{visibility:hidden}
+.chk span{width:22px;height:22px;border:2px solid var(--mute);border-radius:6px;display:grid;place-items:center;color:#fff;font-size:13px}
+.chk.on span{background:var(--shu);border-color:var(--shu)}
+.body{flex:1;cursor:pointer;padding:2px 0}
+.lv{font-size:12px;color:var(--mute)}
+.tt{display:block;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.goal>.row .tt{font:700 18px/1.35 "Shippori Mincho",serif}
+.done .tt{color:var(--mute);text-decoration:line-through}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:12px;color:var(--mute)}
+.due{white-space:nowrap}.due.late{color:var(--shu)}
+.bar{width:90px;height:6px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--shu)}
+.pct{white-space:nowrap}
+.plans{display:flex;gap:6px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+.plans button{flex:none}
+.pl{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.pl[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pl.add{border-style:dashed;color:var(--mute)}
+.tl{position:relative;padding-left:62px}
+.tl::before{content:"";position:absolute;left:25px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.ti{position:relative}
+.yr{position:absolute;left:-62px;top:12px;width:52px;text-align:center;font:700 14px/1.2 "Shippori Mincho",serif;background:var(--bg);padding:4px 0;white-space:nowrap}
+.yr small{display:block;font:400 11px "Zen Kaku Gothic New",sans-serif;color:var(--mute)}
+.yr.tbd{color:var(--mute);font-size:12px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sign button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.sign .p[aria-pressed=true]{background:var(--shu);border-color:var(--shu);color:#fff}
+.sign .m[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
+.amt{display:flex;gap:8px;align-items:center;margin-top:10px}
+.amt input[type=number]{width:120px;flex:none;font-weight:700;text-align:right}
+.amt input[type=range]{flex:1;accent-color:var(--shu);min-height:44px;padding:0;border:0;background:none}
+.chips{margin-top:8px}
+.addrow .btn{min-height:38px;font-size:14px;color:var(--mute)}
+/* luck card */
+.card{position:relative;background:var(--shu);color:#fff;border-radius:18px;padding:20px 22px 18px;overflow:hidden}
+.card::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:26px solid rgba(255,255,255,.12)}
+.card .nm{font:700 17px "Shippori Mincho",serif;letter-spacing:.05em}
+.card .pt{font:700 clamp(52px,14vw,76px)/1 "Shippori Mincho",serif;margin:10px 0 2px}
+.card .pt small{font-size:20px;margin-left:4px}
+.card .last{font-size:14px;opacity:.92}
+.stamps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:16px;border-top:1.5px dashed rgba(255,255,255,.45);padding-top:14px}
+.st{aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center;font-size:clamp(10px,2.6vw,13px);font-weight:700}
+.st.p{background:#fff;color:var(--shu);border-color:#fff}
+.st.m{background:rgba(0,0,0,.18);border-style:dashed}
+.fig{position:relative;height:190px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.form{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px 16px 16px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:52px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hist .d{flex:none;width:64px;font-size:13px;color:var(--mute);white-space:nowrap}
+.hist .x{flex:1;overflow-wrap:anywhere}
+.hist .x small{display:block;color:var(--mute);font-size:13px}
+.dl{flex:none;min-width:48px;text-align:center;padding:3px 8px;border-radius:14px;font-weight:700;white-space:nowrap}
+.dl.p{background:var(--shusoft);color:var(--shu)}.dl.m{background:var(--aisoft);color:var(--ai)}.dl.z{background:var(--soft);color:var(--mute)}
+.tot{flex:none;width:56px;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.veil.on{display:flex}
+.sheet{background:var(--paper);width:min(560px,100%);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font:700 19px "Shippori Mincho",serif}
+.acts{display:flex;gap:8px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.acts div{display:flex;gap:8px}
+@media(prefers-reduced-motion:no-preference){.st.new{animation:pop .5s ease-out}@keyframes pop{0%{transform:scale(1.8) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>人生設計ノート</h1><p class="sub">大きな目標を、今日できることまで分けていく</p></div>
+    <div class="hd"><span id="status">読み込み中…</span><button class="btn" id="bk">バックアップ</button></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-plan" aria-selected="true">人生設計</button>
+    <button role="tab" id="t-luck" aria-selected="false">運のポイントカード</button>
+  </div>
+
+  <section id="v-plan">
+    <div class="plans" id="plans"></div>
+    <div id="tree"></div>
+    <button class="btn pri" id="addTop" style="width:100%;margin-top:4px">＋ 人生の目標を追加</button>
+    <p class="sub" style="margin-top:12px">人生の目標は期限の早い順に並びます。目標をタップで編集、＋で一段細かく分けられます。上のタブで別の人生プランに切り替え、選択中のプランをもう一度タップすると名前変更・複製・削除ができます。</p>
+  </section>
+
+  <section id="v-luck" hidden>
+    <div class="card">
+      <div class="nm">運のポイントカード</div>
+      <div class="pt"><span id="pt">0</span><small>pt</small></div>
+      <div class="last" id="last">まだ記録がありません</div>
+      <div class="stamps" id="stamps"></div>
+    </div>
+    <div class="fig" id="figw"><svg id="fig"></svg></div>
+
+    <form class="form" id="lform">
+      <h2 style="margin-top:12px">出来事を記録</h2>
+      <div class="grid2">
+        <div><label class="f" for="ld">日付</label><input type="date" id="ld" required></div>
+        <div><label class="f" for="lt">起きたこと</label><input id="lt" placeholder="例：電車で席を譲った" required></div>
+      </div>
+      <label class="f">ポイントの上下</label>
+      <div class="sign"><button type="button" class="p" id="sp" aria-pressed="true">＋ 上がった</button><button type="button" class="m" id="sm" aria-pressed="false">− 下がった</button></div>
+      <div class="amt"><input type="number" id="la" min="1" max="1000" step="1" value="10" aria-label="ポイント数"><input type="range" id="lr" min="1" max="1000" step="1" value="10" aria-label="ポイント数スライダー"></div>
+      <div class="chips" id="chips"></div>
+      <label class="f" for="ln">メモ（任意）</label>
+      <input id="ln" placeholder="なぜ上がった／下がったと思うか">
+      <button class="btn pri" style="width:100%;margin-top:14px">記録する</button>
+    </form>
+
+    <h2>履歴</h2>
+    <ul class="hist" id="hist"></ul>
+  </section>
+</div>
+
+<div class="veil" id="veil"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+
+<script>
+{
+const LV=['人生の目標','中目標','小目標','行動'];
+const AMTS=[1,10,50,100,300,500,1000];const START=1000;
+let state={goals:[],luck:[],plans:[]};let curPlan=null;try{curPlan=localStorage.getItem('lp-cur')}catch(e){}
+let open={};try{open=JSON.parse(localStorage.getItem('lp-open')||'{}')}catch(e){}
+let db=null,saveT=null,saving=false,dirty=false,lastNew=null,sign=1;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${y}/${+m}/${+d}`};
+const sgn=n=>n>0?'+'+n:String(n);
+const setStatus=t=>$('status').textContent=t;
+
+try{const l=JSON.parse(localStorage.getItem('lp')||'null');if(l&&Array.isArray(l.goals))state=Object.assign(state,l)}catch(e){}
+function fixPlans(){if(!Array.isArray(state.plans))state.plans=[];if(!state.plans.length)state.plans.push({id:nid(),name:'人生プランA'});const f=state.plans[0].id;state.goals.forEach(g=>{if(!g.planId)g.planId=f});if(!state.plans.some(p=>p.id===curPlan))curPlan=f}
+fixPlans();
+
+function save(){
+  try{localStorage.setItem('lp',JSON.stringify(state))}catch(e){}
+  clearTimeout(saveT);setStatus('保存中…');saveT=setTimeout(flush,500);
+}
+async function flush(){
+  if(!db){setStatus('この端末に保存済み');return}
+  if(saving){dirty=true;return}
+  saving=true;
+  try{await db.doc('app/plan').set({goals:state.goals,plans:state.plans});await db.doc('app/luck').set({entries:state.luck});setStatus('保存済み')}
+  catch(e){setStatus(e&&e.code==='quota_exceeded'?'容量がいっぱいです':'保存できませんでした（この端末には保存済み）')}
+  saving=false;if(dirty){dirty=false;flush()}
+}
+
+/* ---- goals ---- */
+const kids=id=>state.goals.map((g,i)=>[g,i]).filter(([g])=>g.parent===id&&(id||g.planId===curPlan)).sort((a,b)=>{const x=a[0].due||'9999',y=b[0].due||'9999';return x<y?-1:x>y?1:a[1]-b[1]}).map(a=>a[0]);
+const byId=id=>state.goals.find(g=>g.id===id);
+function depth(g){let d=0;while(g.parent){g=byId(g.parent);if(!g)break;d++}return d}
+function prog(g){const k=kids(g.id);if(g.done)return 1;if(!k.length)return 0;return k.reduce((a,c)=>a+prog(c),0)/k.length}
+function rowHTML(g,d){
+  const k=kids(g.id),isOpen=open[g.id]!==false,p=Math.round(prog(g)*100);
+  const late=g.due&&!g.done&&g.due<today();
+  return `<div class="row ${g.done?'done':''}">
+    <button class="tog ${k.length?'':'no'}" data-tog="${esc(g.id)}" aria-label="開閉">${isOpen?'▾':'▸'}</button>
+    <button class="chk ${g.done?'on':''}" data-chk="${esc(g.id)}" aria-label="完了"><span>${g.done?'✓':''}</span></button>
+    <div class="body" data-edit="${esc(g.id)}">
+      <span class="lv">${LV[Math.min(d,3)]}</span>
+      <span class="tt">${esc(g.title)}</span>
+      <div class="meta">${g.due?`<span class="due ${late?'late':''}">期限 ${esc(fmtD(g.due))}</span>`:''}
+      ${k.length?`<span class="bar"><i style="width:${p}%"></i></span><span class="pct">${p}%</span>`:''}
+      ${g.note?'<span>メモあり</span>':''}</div>
+    </div>
+    <button class="ic" data-add="${esc(g.id)}" aria-label="細分化">＋</button>
+  </div>
+  ${isOpen&&k.length?`<div class="kids">${k.map(c=>rowHTML(c,d+1)).join('')}</div>`:''}`;
+}
+function renderTree(){
+  renderPlans();
+  const top=kids(null);
+  $('tree').innerHTML=top.length?`<div class="tl">${top.map(g=>{const y=g.due?g.due.slice(0,4):'';const yl=y?`<div class="yr">${esc(y)}<small>${esc(+g.due.slice(5,7))}月</small></div>`:'<div class="yr tbd">時期<br>未定</div>';return `<div class="ti">${yl}<div class="goal">${rowHTML(g,0)}</div></div>`}).join('')}</div>`
+   :`<div class="empty">まだ目標がありません。<br>「10年後こうなっていたい」を1つ書くところから始めましょう。</div>`;
+}
+$('tree').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog],[data-chk],[data-edit],[data-add]');if(!t)return;
+  if(t.dataset.tog){open[t.dataset.tog]=open[t.dataset.tog]===false;try{localStorage.setItem('lp-open',JSON.stringify(open))}catch(_){}renderTree()}
+  else if(t.dataset.chk){const g=byId(t.dataset.chk);g.done=!g.done;save();renderTree()}
+  else if(t.dataset.edit)editGoal(byId(t.dataset.edit));
+  else if(t.dataset.add)editGoal(null,t.dataset.add);
+});
+$('addTop').onclick=()=>editGoal(null,null);
+
+function editGoal(g,parent){
+  const isNew=!g;const par=isNew?parent:g.parent;
+  const d=par?depth(byId(par))+1:0;
+  openSheet({
+    title:isNew?`${LV[Math.min(d,3)]}を追加`:`${LV[Math.min(d,3)]}を編集`,
+    hint:par?`「${byId(par).title}」を達成するために`:'',
+    fields:[{k:'title',label:'目標',value:g?.title||'',req:true,ph:d===0?'例：30歳までに一級建築士になる':'例：〇〇を終わらせる'},
+            {k:'due',label:d===0?'いつまでに（時系列の並びに使います）':'期限（任意）',type:'date',value:g?.due||''},
+            {k:'note',label:'メモ（任意）',type:'area',value:g?.note||''}],
+    onSave:v=>{if(isNew){const n={id:nid(),parent:par,planId:curPlan,title:v.title,due:v.due,note:v.note,done:false};state.goals.push(n);if(par)open[par]=true}else Object.assign(g,v);save();renderTree()},
+    onDelete:isNew?null:()=>{const rm=id=>{kids(id).forEach(c=>rm(c.id));state.goals=state.goals.filter(x=>x.id!==id)};rm(g.id);save();renderTree()},
+    delLabel:'この目標と、その下の目標をすべて削除'
+  });
+}
+
+function renderPlans(){
+  $('plans').innerHTML=state.plans.map(p=>`<button class="pl" data-pl="${esc(p.id)}" aria-pressed="${p.id===curPlan}">${esc(p.name)}</button>`).join('')+'<button class="pl add" id="addPlan">＋ 別の人生</button>';
+}
+$('plans').addEventListener('click',e=>{
+  if(e.target.id==='addPlan'){openSheet({title:'別の人生プランを追加',hint:'例：大手ゼネコンで設備職ルート／ハウスメーカールート',fields:[{k:'name',label:'プラン名',value:'',req:true}],
+    onSave:v=>{const p={id:nid(),name:v.name};state.plans.push(p);setPlan(p.id);save()}});return}
+  const b=e.target.closest('[data-pl]');if(!b)return;
+  if(b.dataset.pl!==curPlan){setPlan(b.dataset.pl);return}
+  const p=state.plans.find(x=>x.id===curPlan);
+  openSheet({title:'人生プランを編集',fields:[{k:'name',label:'プラン名',value:p.name,req:true}],
+    onSave:v=>{p.name=v.name;save();renderTree()},
+    extra:{label:'このプランを複製',fn:()=>{const np={id:nid(),name:p.name+'（コピー）'};const map={};const src=state.goals.filter(g=>g.planId===p.id);src.forEach(g=>map[g.id]=nid());src.forEach(g=>state.goals.push(Object.assign({},g,{id:map[g.id],parent:g.parent?map[g.parent]:null,planId:np.id})));state.plans.push(np);setPlan(np.id);save()}},
+    onDelete:state.plans.length>1?()=>{state.goals=state.goals.filter(g=>g.planId!==p.id);state.plans=state.plans.filter(x=>x!==p);setPlan(state.plans[0].id);save()}:null,
+    delLabel:'このプランと中の目標をすべて削除'});
+});
+function setPlan(id){curPlan=id;try{localStorage.setItem('lp-cur',id)}catch(e){}renderTree()}
+
+/* ---- luck ---- */
+function sorted(){return [...state.luck].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0))}
+function renderLuck(){
+  const s=sorted();let run=START;const tot={};s.forEach(e=>{run+=e.delta;tot[e.id]=run});
+  $('pt').textContent=run.toLocaleString('ja-JP');
+  const last=s[s.length-1];
+  $('last').textContent=last?`最後：${fmtD(last.date)}　${last.text}（${sgn(last.delta)}）`:'まだ記録がありません';
+  const ten=s.slice(-10);
+  $('stamps').innerHTML=Array.from({length:10},(_,i)=>{const e=ten[i];if(!e)return'<span class="st"></span>';
+    return `<span class="st ${e.delta>0?'p':e.delta<0?'m':''} ${e.id===lastNew?'new':''}" title="${esc(e.text)}">${esc(Math.abs(e.delta)>=100?(e.delta>0?'+':'−')+(Math.abs(e.delta)>=1000?'1k':Math.abs(e.delta)):sgn(e.delta))}</span>`}).join('');
+  const desc=[...s].reverse();
+  $('hist').innerHTML=desc.length?desc.map(e=>`<li data-id="${esc(e.id)}"><span class="d">${esc(fmtD(e.date).slice(5)||'')}</span>
+    <span class="x">${esc(e.text)}${e.note?`<small>${esc(e.note)}</small>`:''}</span>
+    <span class="dl ${e.delta>0?'p':e.delta<0?'m':'z'}">${esc(sgn(e.delta))}</span><span class="tot">${esc(tot[e.id].toLocaleString('ja-JP'))}</span></li>`).join('')
+    :'<li style="cursor:default;color:var(--mute)">いいこと・悪いことがあったら、上のフォームから記録しましょう。</li>';
+  draw();lastNew=null;
+}
+function draw(){
+  const svg=$('fig'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const s=sorted();let run=START;const pts=[START,...s.map(e=>run+=e.delta)];
+  if(s.length<1){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">記録するとポイントの推移がここに出ます</text>`;return}
+  const L=46,R=14,T=16,B=26;let mx=Math.max(...pts),mn=Math.min(...pts);if(mx-mn<10){mx+=5;mn-=5}
+  const x=i=>L+(W-L-R)*(pts.length===1?0:i/(pts.length-1)),y=v=>T+(H-T-B)*(mx-v)/(mx-mn||1);
+  const line=pts.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const ticks=[START,Math.max(...pts),Math.min(...pts)].filter((v,i,a)=>a.findIndex(w=>Math.abs(y(w)-y(v))<16)===i);
+  svg.innerHTML=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v!==START?'stroke-dasharray="3 4"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`).join('')
+   +`<path d="${line}L${x(pts.length-1)},${y(START)}L${x(0)},${y(START)}Z" fill="var(--shu)" opacity=".1"/>`
+   +`<path d="${line}" fill="none" stroke="var(--shu)" stroke-width="2.5" stroke-linejoin="round"/>`
+   +`<circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1])}" r="5" fill="var(--shu)"/>`
+   +`<text x="${L}" y="${H-7}" font-size="12" fill="var(--mute)">はじめ</text><text x="${W-R}" y="${H-7}" text-anchor="end" font-size="12" fill="var(--mute)">いま</text>`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('figw'));
+
+const amt=()=>Math.min(1000,Math.max(1,Math.round(+$('la').value)||1));
+function renderChips(){
+  $('chips').innerHTML=AMTS.map(d=>`<button type="button" class="chip" data-d="${d}">${d}</button>`).join('');
+  $('sp').setAttribute('aria-pressed',sign>0);$('sm').setAttribute('aria-pressed',sign<0);
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('la').value=$('lr').value=b.dataset.d});
+$('la').addEventListener('input',()=>{$('lr').value=amt()});
+$('la').addEventListener('change',()=>{$('la').value=amt()});
+$('lr').addEventListener('input',()=>{$('la').value=$('lr').value});
+$('sp').onclick=()=>{sign=1;renderChips()};$('sm').onclick=()=>{sign=-1;renderChips()};
+$('ld').value=today();
+$('lform').addEventListener('submit',e=>{
+  e.preventDefault();const text=$('lt').value.trim();if(!text)return;
+  const en={id:nid(),date:$('ld').value||today(),text,delta:sign*amt(),note:$('ln').value.trim(),ts:Date.now()};
+  state.luck.push(en);lastNew=en.id;$('lt').value='';$('ln').value='';save();renderLuck();
+});
+$('hist').addEventListener('click',e=>{
+  const li=e.target.closest('[data-id]');if(!li)return;const en=state.luck.find(x=>x.id===li.dataset.id);
+  openSheet({title:'記録を編集',fields:[{k:'date',label:'日付',type:'date',value:en.date},{k:'text',label:'起きたこと',value:en.text,req:true},
+    {k:'delta',label:'ポイント（−1000〜+1000、下がった時は -50 のように）',type:'number',value:en.delta},{k:'note',label:'メモ',value:en.note||''}],
+    onSave:v=>{Object.assign(en,v,{delta:Math.max(-1000,Math.min(1000,Math.round(+v.delta)||0))});save();renderLuck()},
+    onDelete:()=>{state.luck=state.luck.filter(x=>x!==en);save();renderLuck()},delLabel:'この記録を削除'});
+});
+
+/* ---- sheet ---- */
+let cur=null;
+function openSheet(o){
+  cur=o;
+  $('sheet').innerHTML=`<h3>${esc(o.title)}</h3>${o.hint?`<p class="sub">${esc(o.hint)}</p>`:''}
+  <form id="sf">${o.fields.map(f=>`<label class="f" for="s-${f.k}">${esc(f.label)}</label>${f.type==='area'
+    ?`<textarea id="s-${f.k}">${esc(f.value)}</textarea>`
+    :`<input id="s-${f.k}" type="${f.type||'text'}" value="${esc(f.value)}" ${f.req?'required':''} placeholder="${esc(f.ph||'')}" ${f.type==='number'?'step="1"':''}>`}`).join('')}
+  ${o.extra?`<button type="button" class="btn" id="sext" style="width:100%;margin-top:14px">${esc(o.extra.label)}</button>`:''}
+  <div class="acts">${o.onDelete?`<button type="button" class="btn ghost danger" id="sdel">削除</button>`:'<span></span>'}
+  <div><button type="button" class="btn" id="scan">キャンセル</button><button class="btn pri">保存</button></div></div></form>`;
+  $('veil').classList.add('on');
+  setTimeout(()=>{const f=$('s-'+o.fields[0].k);if(f&&!f.value)f.focus()},50);
+  $('scan').onclick=close;
+  $('sf').onsubmit=e=>{e.preventDefault();const v={};o.fields.forEach(f=>v[f.k]=$('s-'+f.k).value.trim());if(o.fields.some(f=>f.req&&!v[f.k]))return;o.onSave(v);close()};
+  if(o.extra)$('sext').onclick=()=>{o.extra.fn();close()};
+  const del=$('sdel');if(del)del.onclick=()=>{if(del.dataset.sure){o.onDelete();close()}else{del.dataset.sure=1;del.textContent=o.delLabel+'（もう一度タップ）'}};
+}
+function close(){$('veil').classList.remove('on');cur=null}
+$('veil').addEventListener('click',e=>{if(e.target.id==='veil')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+
+/* ---- backup ---- */
+const inClaude=!!(window.claude&&window.claude.use);
+function bkText(){return JSON.stringify({app:'lifeplan-note',v:1,exported:new Date().toISOString(),plans:state.plans,goals:state.goals,luck:state.luck})}
+function markBk(){try{localStorage.setItem('lp-bk',Date.now())}catch(e){}}
+function lastBk(){let t=0;try{t=+localStorage.getItem('lp-bk')||0}catch(e){}if(!t)return 'まだバックアップしていません';const d=Math.floor((Date.now()-t)/864e5);return d?`最後のバックアップ：${d}日前`:'最後のバックアップ：今日'}
+function doImport(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){return 'データの形式が読み取れませんでした'}
+  if(!d||!Array.isArray(d.goals)||!Array.isArray(d.luck))return 'このアプリのバックアップではないようです';
+  state={goals:d.goals,luck:d.luck,plans:Array.isArray(d.plans)?d.plans:[]};curPlan=null;fixPlans();save();renderTree();renderLuck();return '';
+}
+$('bk').onclick=()=>{
+  cur={};
+  $('sheet').innerHTML=`<h3>バックアップ</h3><p class="sub">${esc(lastBk())}</p>
+  <h2 style="font-size:17px;margin:18px 0 4px">書き出し</h2>
+  <p class="sub">全プラン・全記録をまとめて保存します。メモアプリやファイルに取っておきましょう。</p>
+  <div class="bkrow"><button class="btn pri" id="bkc">コピーする</button>${inClaude?'':'<button class="btn" id="bkf">ファイルで保存</button>'}</div>
+  <p class="msg" id="bkm1"></p>
+  <h2 style="font-size:17px;margin:14px 0 4px">読み込み</h2>
+  <p class="sub">いまのデータは、読み込んだ内容に置き換わります。</p>
+  <textarea id="bkt" placeholder="ここにバックアップを貼り付け"></textarea>
+  <div class="bkrow"><button class="btn" id="bki">貼り付けを読み込む</button><label class="btn" for="bkfile">ファイルを選ぶ</label></div>
+  <input type="file" id="bkfile" accept=".json,.txt,application/json,text/plain" hidden>
+  <p class="msg" id="bkm2"></p>
+  <div class="acts"><span></span><div><button class="btn" id="bkx">閉じる</button></div></div>`;
+  $('veil').classList.add('on');
+  $('bkx').onclick=close;
+  $('bkc').onclick=async()=>{const t=bkText();try{await navigator.clipboard.writeText(t);$('bkm1').textContent='コピーしました。メモアプリなどに貼り付けて保存してください。';markBk()}
+    catch(e){$('bkt').value=t;$('bkt').select();$('bkm1').textContent='自動コピーできなかったので、下の欄の文字をすべて選んでコピーしてください。'}};
+  if($('bkf'))$('bkf').onclick=()=>{const b=new Blob([bkText()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`lifeplan-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);markBk();$('bkm1').textContent='保存しました（iPhoneでは「ファイル」アプリに保存できます）'};
+  const confirmImp=(txt,btn)=>{if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='置き換えてよければもう一度タップ';btn._t=txt;return}
+    const err=doImport(btn._t);$('bkm2').textContent=err||'読み込みました';delete btn.dataset.sure;if(!err)setTimeout(close,900)};
+  $('bki').onclick=()=>{const t=$('bkt').value.trim();if(!t){$('bkm2').textContent='先にバックアップを貼り付けてください';return}confirmImp(t,$('bki'))};
+  $('bkfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('bkt').value=t;$('bkm2').textContent='ファイルを読み取りました。下のボタンで確定します。';$('bki').dataset.sure='';delete $('bki').dataset.sure;confirmImp(t,$('bki'))})};
+};
+
+/* ---- tabs ---- */
+function show(v){
+  const luck=v==='luck';$('v-plan').hidden=luck;$('v-luck').hidden=!luck;
+  $('t-plan').setAttribute('aria-selected',!luck);$('t-luck').setAttribute('aria-selected',luck);
+  if(luck)draw();
+}
+$('t-plan').onclick=()=>{location.hash='plan';show('plan')};
+$('t-luck').onclick=()=>{location.hash='luck';show('luck')};
+window.addEventListener('hashchange',()=>show(location.hash==='#luck'?'luck':'plan'));
+
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+renderChips();renderTree();renderLuck();show(location.hash==='#luck'?'luck':'plan');
+
+(async()=>{
+  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){setStatus('この端末に保存');return}
+  const tm=setTimeout(()=>setStatus('クラウドに接続できません（端末に保存中）'),10000);
+  try{
+    const[p,l]=await Promise.all([db.doc('app/plan').get(),db.doc('app/luck').get()]);
+    clearTimeout(tm);
+    let migrate=false;
+    if(p.exists){const d=JSON.parse(JSON.stringify(p.data()));state.goals=d.goals||[];state.plans=d.plans||[];if(!d.plans)migrate=true}else if(state.goals.length)migrate=true;
+    fixPlans();
+    if(l.exists)state.luck=JSON.parse(JSON.stringify(l.data().entries||[]));else if(state.luck.length)migrate=true;
+    renderTree();renderLuck();setStatus('同期済み');
+    if(migrate)flush();
+  }catch(e){clearTimeout(tm);setStatus('この端末に保存');db=null}
+})();
+}
+</script>
+</body>
+</html>
